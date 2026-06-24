@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SmartPay Dashboard</title>
+</head>
+<body>
+  <h2>Welcome to SmartPay</h2>
+
+  <p id="user-info"></p>
+
+  <ul id="menu"></ul>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user) {
+      window.location.href = "login.html";
+    } else {
+      const mobile = user.mobileNumber || user.MobileNumber;
+      document.getElementById("user-info").innerText =
+        `Logged in as ${user.fullName} (${mobile})`;
+
+      const menu = document.getElementById("menu");
+
+      if (mobile === "03339151214") {
+        // Admin: Only Admin Panel and Logout
+        menu.innerHTML = `
+          <li><a href="admin.html">Admin Panel</a></li>
+          <li><a href="#" onclick="logout()">Logout</a></li>
+        `;
+      } else {
+        // Regular user: All features
+        menu.innerHTML = `
+          <li><a href="transfer.html">Transfer Money</a></li>
+          <li><a href="beneficiaries.html">Manage Beneficiaries</a></li>
+          <li><a href="history.html">Transaction History</a></li>
+          <li><a href="#" onclick="logout()">Logout</a></li>
+        `;
+      }
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>

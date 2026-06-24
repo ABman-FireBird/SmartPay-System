@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Beneficiaries</title>
+</head>
+<body>
+
+<h2>Your Beneficiaries</h2>
+<div id="message" style="color:red;"></div>
+<ul id="beneficiaryList"></ul>
+
+<h3>Add Beneficiary</h3>
+<form id="addForm">
+    <label>Full Name:</label><br/>
+    <input type="text" id="fullName" required /><br/><br/>
+
+    <label>Beneficiary Mobile:</label><br/>
+    <input type="text" id="beneficiaryMobile" required /><br/><br/>
+
+    <button type="submit">Add Beneficiary</button>
+</form>
+
+<script>
+const token = localStorage.getItem("token");
+
+function loadBeneficiaries() {
+    const list = document.getElementById("beneficiaryList");
+    if (!list) {
+        console.error("Beneficiary list element not found");
+        return;
+    }
+
+    fetch("http://localhost:5031/api/Beneficiary", {
+        headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("HTTP error " + res.status);
+        return res.json();
+    })
+    .then(data => {
+        list.innerHTML = "";
+        data.forEach(b => {
+            const li = document.createElement("li");
+            li.textContent = `${b.fullName} (${b.beneficiaryMobile}) `;
+
+            const delBtn = document.createElement("button");
+            delBtn.textContent = "Delete";
+
+            // Safeguard against undefined id:
+            delBtn.onclick = () => {
+                if (b.id === undefined || b.id === null) {
+                    alert("Invalid beneficiary ID.");
+                    return;
+                }
+                deleteBeneficiary(b.id);
+            };
+
+            li.appendChild(delBtn);
+            list.appendChild(li);
+        });
+    })
+    .catch(err => {
+        console.error("Error loading beneficiaries:", err);
+        alert("Error loading beneficiaries: " + err.message);
+    });
+}
+
+async function deleteBeneficiary(id) {
+    const message = document.getElementById("message");
+
+    if (!Number.isInteger(id)) {
+        message.style.color = "red";
+        message.textContent = "Invalid beneficiary ID.";
+        return;
+    }
+
+    try {
+        const res = await fetch(`http://localhost:5031/api/Beneficiary/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (res.ok) {
+            message.style.color = "green";
+            message.textContent = "Deleted successfully.";
+            loadBeneficiaries();
+        } else {
+            const err = await res.text();
+            message.style.color = "red";
+            message.textContent = "Delete failed: " + err;
+        }
+    } catch (err) {
+        message.style.color = "red";
+        message.textContent = "Error deleting beneficiary: " + err.message;
+    }
+}
+
+document.getElementById("addForm").onsubmit = async function(e) {
+    e.preventDefault();
+
+    const fullName = document.getElementById("fullName").value.trim();
+    const beneficiaryMobile = document.getElementById("beneficiaryMobile").value.trim();
+
+    const res = await fetch('http://localhost:5031/api/Beneficiary', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ fullName, beneficiaryMobile })
+    });
+
+    const message = document.getElementById("message");
+
+    if (res.ok) {
+        message.style.color = "green";
+        message.textContent = "Added successfully.";
+        this.reset();
+        loadBeneficiaries();
+    } else {
+        const err = await res.text();
+        message.style.color = "red";
+        message.textContent = "Add failed: " + err;
+    }
+};
+
+document.addEventListener("DOMContentLoaded", loadBeneficiaries);
+</script>
+
+</body>
+</html>

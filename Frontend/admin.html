@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+</head>
+<body>
+  <h1>Admin Dashboard</h1>
+  <h2>Pending Users</h2>
+  <!--<table border="1" cellpadding="5" cellspacing="0">-->
+  <table>
+    <thead>
+      <tr>
+        <th>Full Name</th>
+        <th>Email</th>
+        <th>Mobile</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="pendingUsersTable"></tbody>
+  </table>
+  <br>
+  <button onclick="logout()">Logout</button>
+
+  <script>
+    async function loadPendingUsers() {
+      try {
+        const res = await fetch('http://localhost:5031/Admin/pending-users', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            // 'Authorization': 'Bearer ' + localStorage.getItem('adminToken') // Uncomment if using token auth
+          }
+        });
+
+        if (!res.ok) throw new Error("Failed to fetch users");
+        const users = await res.json();
+
+        const table = document.getElementById("pendingUsersTable");
+        table.innerHTML = "";
+
+        users.forEach(user => {
+          const row = `<tr>
+              <td>${user.fullName}</td>
+              <td>${user.email}</td>
+              <td>${user.mobileNumber}</td>
+              <td>${user.role}</td>
+              <td>${user.status}</td>
+              <td><button onclick="approve('${user.mobileNumber}')">Approve</button></td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+      } catch (err) {
+        console.error(err);
+        alert("Error fetching pending users: " + err.message);
+      }
+    }
+
+    async function approve(mobile) {
+      try {
+        const res = await fetch('http://localhost:5031/Admin/approve-user', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            // 'Authorization': 'Bearer ' + localStorage.getItem('adminToken') // Uncomment if using token auth
+          },
+          body: JSON.stringify(mobile)
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(errorText);
+        }
+
+        const msg = await res.text();
+        alert(msg);
+        loadPendingUsers(); // Refresh the table
+      } catch (err) {
+        alert("Error approving user: " + err.message);
+      }
+    }
+
+    function logout() {
+      // Clear admin token if used
+      // localStorage.removeItem('adminToken');
+      window.location.href = "login.html";
+    }
+
+    loadPendingUsers();
+  </script>
+</body>
+</html>

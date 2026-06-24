@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Transfer Success</title>
+</head>
+<body>
+  <div style="text-align: center; margin-top: 50px;">
+    <h1>✅ Transaction Successful!</h1>
+    <p><strong>Amount:</strong> PKR <span id="amount"></span></p>
+
+    <h3>Sender Details</h3>
+    <p><strong>Name:</strong> <span id="senderName"></span></p>
+    <p><strong>Mobile:</strong> <span id="senderMobile"></span></p>
+
+    <h3>Receiver Details</h3>
+    <p><strong>Name:</strong> <span id="receiverName"></span></p>
+    <p><strong>Mobile:</strong> <span id="receiverMobile"></span></p>
+
+    <h3>Transaction Info</h3>
+    <p><strong>Type:</strong> <span id="type"></span></p>
+    <p><strong>Date:</strong> <span id="date"></span></p>
+    <p><strong>Time:</strong> <span id="time"></span></p>
+
+    <br>
+    <a href="transfer.html">← Make Another Transfer</a>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+
+    document.getElementById("amount").textContent = params.get("amount");
+    document.getElementById("senderName").textContent = params.get("senderName");
+    document.getElementById("senderMobile").textContent = params.get("senderMobile");
+    document.getElementById("receiverName").textContent = params.get("receiverName");
+    document.getElementById("receiverMobile").textContent = params.get("receiverMobile");
+    document.getElementById("type").textContent = params.get("type");
+    document.getElementById("date").textContent = params.get("date");
+    document.getElementById("time").textContent = params.get("time");
+  </script>
+</body>
+</html>

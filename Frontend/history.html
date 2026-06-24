@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Transaction History - SmartPay</title>
+</head>
+<body>
+    <h1>Transaction History</h1>
+
+    <table border="1" cellpadding="5" cellspacing="0">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Amount (Rs)</th>
+                <th>Sender</th>
+                <th>Receiver</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody id="historyBody">
+            <!-- transactions go here -->
+        </tbody>
+    </table>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert('You are not logged in.');
+            window.location.href = 'login.html';
+        }
+
+        function getMobileFromToken() {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                console.log("JWT Payload:", payload);
+                // Try common claim names for mobile
+                return payload.name || payload.Name || payload.mobile || payload.Mobile || '';
+            } catch (err) {
+                console.error("Invalid token:", err);
+                return '';
+            }
+        }
+
+        async function fetchHistory() {
+            try {
+                const res = await fetch('http://localhost:5031/Transaction/history', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!res.ok) {
+                    const errText = await res.text();
+                    console.error("Failed to load history:", errText);
+                    alert('Failed to load transaction history.');
+                    return;
+                }
+
+                const data = await res.json();
+                console.log("Transaction history data:", data);
+
+                const tbody = document.getElementById('historyBody');
+                tbody.innerHTML = '';
+
+                const mobile = getMobileFromToken();
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No transactions found.</td></tr>';
+                    return;
+                }
+
+                data.forEach(tx => {
+                    const tr = document.createElement('tr');
+
+                    // Determine if the transaction was Sent or Received by logged-in user
+                    const type = tx.senderMobile === mobile ? 'Sent' : 'Received';
+                    const timestamp = tx.date || tx.timestamp || tx.Date || tx.Timestamp || '';
+
+                    tr.innerHTML = `
+                        <td>${type}</td>
+                        <td>${tx.amount ?? '-'}</td>
+                        <td>${tx.senderMobile ?? '-'}</td>
+                        <td>${tx.receiverMobile ?? '-'}</td>
+                        <td>${timestamp ? new Date(timestamp).toLocaleString() : '-'}</td>
+                    `;
+
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Error loading history:', err);
+                alert('An error occurred while loading history.');
+            }
+        }
+
+        fetchHistory();
+    </script>
+</body>
+</html>

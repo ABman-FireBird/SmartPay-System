@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SmartPay Login</title>
+</head>
+<body>
+  <h1>Login</h1>
+  <form onsubmit="event.preventDefault(); loginUser();">
+    <label for="mobileNumber">Mobile Number:</label><br>
+    <input id="mobileNumber" type="text" pattern="^\d{11}$" maxlength="11" required placeholder="Enter 11-digit mobile number">
+    <span id="mobileError" style="color:red;"></span><br>
+
+    <label for="password">Password:</label><br>
+    <input type="password" id="password" required><br><br>
+
+    <button type="submit">Login</button> 
+  </form>
+
+  <p id="error" style="color:red;"></p>
+  <p>Don't have an account? <a href="register.html">Register here</a></p>
+
+  <script>
+    const ADMIN_MOBILE_NUMBER = "03339151214";
+
+    async function loginUser() {
+      const mobileInput = document.getElementById("mobileNumber");
+      const mobile = mobileInput.value.trim();
+      const password = document.getElementById("password").value.trim();
+      const errorSpan = document.getElementById("mobileError");
+
+      if (!/^\d{11}$/.test(mobile)) {
+        errorSpan.textContent = "Mobile number must be exactly 11 digits.";
+        return;
+      } else {
+        errorSpan.textContent = "";
+      }
+
+      try {
+        const response = await fetch("http://localhost:5031/Auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ MobileNumber: mobile, Password: password })
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(errText || "Login failed");
+        }
+
+        const data = await response.json();
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("mobileNumber", data.user.mobileNumber || data.user.MobileNumber);
+
+        if (mobile === ADMIN_MOBILE_NUMBER) {
+          window.location.href = "admin.html";
+        } else {
+          window.location.href = "dashboard.html";
+        }
+      } catch (err) {
+        document.getElementById("error").innerText = "Something went wrong during login.";
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>

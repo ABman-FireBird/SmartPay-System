@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head><title>Transfer Money</title></head>
+<body>
+  <h2>Transfer Money</h2>
+
+  <label>
+    <input type="radio" name="receiverOption" value="beneficiary" checked>
+    Select Beneficiary:
+  </label>
+  <select id="receiverSelect"></select><br><br>
+
+  <label>
+    <input type="radio" name="receiverOption" value="manual">
+    Or Enter Mobile Number:
+  </label>
+  <input id="manualMobile" type="text" disabled placeholder="Enter mobile number"><br><br>
+
+  <label>Amount:</label>
+  <input id="amount" type="number" min="0.01" step="0.01"><br><br>
+
+  <label>Type:</label>
+  <select id="type">
+    <option>Donation</option>
+    <option>Bill</option>
+    <option>Shopping</option>
+    <option>Other</option>
+  </select><br><br>
+
+  <button onclick="transferMoney()">Send</button>
+
+  <p id="message"></p>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const senderMobile = localStorage.getItem('mobileNumber');
+
+    function loadBeneficiaries() {
+      fetch("http://localhost:5031/api/Transfer/beneficiaries", {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("HTTP error " + res.status);
+        return res.json();
+      })
+      .then(data => {
+        const select = document.getElementById("receiverSelect");
+        select.innerHTML = "";
+        data.forEach(b => {
+          const opt = document.createElement("option");
+          opt.value = b.beneficiaryMobile;
+          opt.textContent = `${b.fullName} (${b.beneficiaryMobile})`;
+          select.appendChild(opt);
+        });
+      })
+      .catch(err => {
+        alert("Error loading beneficiaries: " + err.message);
+      });
+    }
+
+    async function transferMoney() {
+      const useBeneficiary = document.querySelector('input[name="receiverOption"]:checked').value === "beneficiary";
+      const receiverMobile = useBeneficiary
+        ? document.getElementById("receiverSelect").value
+        : document.getElementById("manualMobile").value.trim();
+
+      const amount = parseFloat(document.getElementById("amount").value.trim());
+      const type = document.getElementById("type").value;
+
+      if (!receiverMobile || isNaN(amount) || amount <= 0) {
+        document.getElementById("message").innerText = "Please enter a valid mobile number and amount.";
+        return;
+      }
+
+      try {
+        const response = await fetch("http://localhost:5031/api/Transfer", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            receiverMobile: receiverMobile,
+            amount: amount,
+            type: type
+          })
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(errText);
+        }
+
+        // Redirect to success.html with details
+          const data = await response.json();
+
+            const params = new URLSearchParams({
+            amount: data.amount.toFixed(2),
+            senderName: data.senderName,
+            senderMobile: data.senderMobile,
+            receiverName: data.receiverName,
+            receiverMobile: data.receiverMobile,
+            type: data.type,
+            date: data.date,
+            time: data.time
+          });
+          window.location.href = `success.html?${params.toString()}`;
+
+
+
+      } catch (err) {
+        let message = "Transfer failed.";
+        try {
+          const errObj = JSON.parse(err.message);
+          message += " " + (errObj.title || errObj.message || errObj);
+        } catch {
+          message += " " + err.message;
+        }
+        document.getElementById("message").innerText = message.trim();
+      }
+    }
+
+    document.querySelectorAll('input[name="receiverOption"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const useBeneficiary = document.querySelector('input[name="receiverOption"]:checked').value === "beneficiary";
+        document.getElementById("receiverSelect").disabled = !useBeneficiary;
+        document.getElementById("manualMobile").disabled = useBeneficiary;
+      });
+    });
+
+    loadBeneficiaries();
+  </script>
+</body>
+</html>
